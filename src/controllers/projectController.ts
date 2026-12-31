@@ -1,12 +1,13 @@
 import { Request, Response } from 'express';
 import asyncHandler from 'express-async-handler';
+import { isValidObjectId } from 'mongoose';
 import Project from '../models/Project';
 
 // @desc    Get all projects
 // @route   GET /api/projects
 // @access  Public
 export const getProjects = asyncHandler(async (req: Request, res: Response) => {
-  const projects = await Project.find({}).sort({ createdAt: -1 });
+  const projects = await Project.find({}).sort({ order: 1, createdAt: -1 });
   res.json(projects);
 });
 
@@ -35,6 +36,24 @@ export const createProject = asyncHandler(async (req: Request, res: Response) =>
 
   const createdProject = await project.save();
   res.status(201).json(createdProject);
+});
+
+// @desc    Save the display order of projects
+// @route   PUT /api/projects/order
+// @access  Private
+export const reorderProjects = asyncHandler(async (req: Request, res: Response) => {
+  const ids = req.body?.ids;
+
+  if (!Array.isArray(ids) || !ids.length || !ids.every((id) => typeof id === 'string' && isValidObjectId(id))) {
+    res.status(400);
+    throw new Error('ids must be a list of project ids');
+  }
+
+  await Project.bulkWrite(
+    ids.map((id, order) => ({ updateOne: { filter: { _id: id }, update: { $set: { order } } } })),
+    { timestamps: false }
+  );
+  res.json({ message: 'Order saved' });
 });
 
 // @desc    Update a project

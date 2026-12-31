@@ -6,6 +6,7 @@ export interface IProject extends Document {
   tech: string[];
   image: string;
   link: string;
+  order?: number;
 }
 
 const projectSchema: Schema = new Schema(
@@ -15,6 +16,8 @@ const projectSchema: Schema = new Schema(
     tech: { type: [String], required: true },
     image: { type: String, required: true },
     link: { type: String, default: '#' },
+    // No default: MongoDB sorts missing values first, so new projects land on top.
+    order: { type: Number },
   },
   { timestamps: true }
 );
